@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "event-photos",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // node:zlib's fast crc32 is used to build the "Download all" zip.
+  "compatibility_flags": ["nodejs_compat"],
+  // Building a zip of many GB needs more than the default 30 s of CPU (Workers Paid plan).
+  "limits": { "cpu_ms": 300000 },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "r2_buckets": [
+    {
+      "binding": "PHOTOS",
+      "bucket_name": "event-photos"
+    }
+  ],
+  // Admin password (lets you delete any photo): set it as a secret, not here. See README.
+  "vars": {
+    // The big heading at the top of the page (and the browser tab / zip file name).
+    "SITE_TITLE": "Our Event",
+    // Small line above the heading. Leave "" to keep the default ("Share the moments").
+    "SITE_TAGLINE": "Share the moments",
+    // Line under the heading. Leave "" to keep the default.
+    "SITE_SUBTITLE": "Add your photos and videos from the day, and see everyone else's.",
+    // Emoji shown as the browser tab icon, e.g. "💍" for a wedding or "🎂" for a birthday.
+    "SITE_ICON": "📸",
+    // Longest video guests can record with the "Record video" button, in seconds.
+    // Videos picked from the phone's library have no length limit.
+    "MAX_VIDEO_SECONDS": "120",
+    // Your event's time zone (IANA name). Used for the file times inside the "Download all" zip.
+    "TIME_ZONE": "America/Los_Angeles"
+  }
+}

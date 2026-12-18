@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="theme-color" content="#fdf1f5">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Event Photos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📸</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow" id="tagline">Share the moments</p>
+    <h1 id="title">Our Event</h1>
+    <p class="sub" id="subtitle">Add your photos and videos from the day, and see everyone else's.</p>
+    <div class="hero-actions">
+      <button type="button" class="btn primary" data-cam="photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Take photos
+      </button>
+      <button type="button" class="btn primary" data-cam="video">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+        Record video
+      </button>
+      <button id="openUpload" class="btn ghost" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg>
+        Upload from library
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <div class="sort" role="group" aria-label="Sort by when taken">
+        <button type="button" data-order="oldest" aria-pressed="true">Oldest first</button>
+        <button type="button" data-order="newest" aria-pressed="false">Newest first</button>
+      </div>
+      <a class="dl-all" id="downloadAll" href="/api/download-all" download hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        <span>Download all <small id="downloadAllInfo"></small></span>
+      </a>
+    </div>
+    <div id="status" class="status" aria-live="polite"></div>
+    <div id="gallery" class="gallery"></div>
+    <p id="empty" class="empty" hidden>No photos yet. Be the first to share one!</p>
+  </main>
+
+  <footer class="foot">
+    <button type="button" id="adminLink" class="link">Admin</button>
+  </footer>
+
+  <!-- Admin sign-in: lets the couple delete any photo or video -->
+  <dialog id="adminDialog" class="panel">
+    <div class="admin-body">
+      <h2>Admin</h2>
+      <form id="adminForm">
+        <p class="hint">Sign in to delete any photo or video. Guests can always delete their own uploads from the phone they used.</p>
+        <label class="field">
+          <span>Admin password</span>
+          <input id="adminPassword" type="password" autocomplete="current-password" required>
+        </label>
+        <p id="adminError" class="error" aria-live="polite"></p>
+        <div class="actions">
+          <button type="button" class="btn ghost" id="adminClose">Close</button>
+          <button type="submit" class="btn primary">Sign in</button>
+        </div>
+      </form>
+      <div id="adminSignedIn" hidden>
+        <p class="hint">You're signed in on this device. Open any photo or video and tap <b>Delete</b> to remove it for everyone.</p>
+        <div class="actions">
+          <button type="button" class="btn ghost" id="adminSignOut">Sign out</button>
+          <button type="button" class="btn primary" id="adminDone">Done</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Upload panel -->
+  <dialog id="uploadDialog" class="panel">
+    <form id="uploadForm">
+      <h2>Share your photos &amp; videos</h2>
+      <label class="field">
+        <span>Your name (optional)</span>
+        <input id="name" type="text" maxlength="60" autocomplete="name" enterkeyhint="done" placeholder="e.g. Aunt Linda">
+      </label>
+      <div class="sources">
+        <button type="button" class="source" data-cam="photo">
+          <span class="source-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+          <span>Take photos</span>
+        </button>
+        <button type="button" class="source" data-cam="video">
+          <span class="source-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span>
+          <span>Record video<br><small class="limit" id="videoLimit">up to 2 min</small></span>
+        </button>
+        <label class="source" id="drop">
+          <input id="files" type="file" accept="image/*,video/*" multiple>
+          <span class="source-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg></span>
+          <span>Choose from library</span>
+        </label>
+      </div>
+      <p class="hint" id="hint">Take as many photos or videos as you like. Each one is added below, then upload them all at once.</p>
+      <ul id="queue" class="queue"></ul>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="cancelUpload">Close</button>
+        <button type="button" class="btn primary" id="startUpload" disabled>Upload</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- In-site camera: stays open so guests can take many shots in a row -->
+  <dialog id="cam" class="cam" aria-label="Camera">
+    <video id="camView" autoplay playsinline muted></video>
+    <div class="cam-flash" id="camFlash"></div>
+    <div class="cam-top">
+      <button type="button" class="cam-round" id="camClose" aria-label="Close camera">×</button>
+      <span class="cam-timer" id="camTimer" hidden>0:00</span>
+      <div class="cam-top-right">
+      <button type="button" class="cam-round cam-light" id="camLight" aria-label="Light: off" data-light="off" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 13h6l-1 9 8-11h-6z"/></svg>
+        <span class="cam-light-label" id="camLightLabel">Off</span>
+      </button>
+      <button type="button" class="cam-round" id="camFlip" aria-label="Switch camera">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/><path d="M14.5 9.5v1.7h-1.7M9.5 16.5v-1.7h1.7"/></svg>
+      </button>
+      </div>
+    </div>
+    <div class="cam-msg" id="camMsg" hidden>
+      <p id="camMsgText">Camera access is blocked.</p>
+      <p class="cam-alt">
+        <label class="btn primary"><input id="nativePhoto" type="file" accept="image/*" capture="environment">Use phone camera app</label>
+        <label class="btn primary"><input id="nativeVideo" type="file" accept="video/*" capture="environment">Record with camera app</label>
+      </p>
+    </div>
+    <div class="cam-bottom">
+      <div class="cam-modes" role="group" aria-label="Camera mode">
+        <button type="button" data-mode="photo" aria-pressed="true">Photo</button>
+        <button type="button" data-mode="video" aria-pressed="false">Video</button>
+      </div>
+      <div class="cam-row">
+        <button type="button" class="cam-thumb" id="camThumb" aria-label="Captured so far" disabled><span id="camCount"></span></button>
+        <button type="button" class="cam-shutter" id="camShutter" aria-label="Take photo"></button>
+        <button type="button" class="cam-done" id="camDone" disabled>Done</button>
+      </div>
+      <label class="cam-save"><input type="checkbox" id="camSave" checked> Also save to my phone</label>
+      <p class="cam-hint" id="camHint">Tap the button for each photo, then tap Done.</p>
+    </div>
+  </dialog>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="lightbox" hidden>
+    <button class="lb-btn lb-close" aria-label="Close">×</button>
+    <button class="lb-btn lb-prev" aria-label="Previous">‹</button>
+    <figure>
+      <img id="lbImg" alt="">
+      <video id="lbVideo" controls playsinline preload="metadata" hidden></video>
+      <figcaption><span id="lbCaption"></span> <a id="lbDownload" class="lb-download" href="#" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Download</a> <button type="button" id="lbShare" class="lb-download lb-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/></svg> <span>Share</span></button> <button type="button" id="lbDelete" class="lb-delete" hidden>Delete</button></figcaption>
+    </figure>
+    <button class="lb-btn lb-next" aria-label="Next">›</button>
+  </div>
+
+  <script src="/taken.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
